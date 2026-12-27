@@ -1,6 +1,6 @@
 // 試作版では、ログイン状態とお気に入りをこのブラウザにだけ保存する
-let shops = load("proto-shops", defaultShops);
-let news = load("proto-news", defaultNews);
+let shops = load("proto-shops-v2", defaultShops);
+let news = load("proto-news-v2", defaultNews);
 let loggedIn = load("proto-login", false);
 let favorites = load("proto-favorites", []);
 let pendingFavorite = null;
@@ -13,8 +13,15 @@ const shopList = (items) => `<ul class="list">${items.map((s) => `
   <li><a href="#shop/${s.id}"><span class="thumb" aria-hidden="true">${icon(s.category)}</span>
   <span><strong>${escapeHtml(s.name)}</strong><span class="sub">${s.category}・${s.area}</span></span></a></li>`).join("")}</ul>`;
 
+const newsTitle = (n) => n.ended
+  ? `<span class="label">掲載終了</span> <s>${escapeHtml(n.title)}</s>`
+  : escapeHtml(n.title);
+
+const activeNews = () => news.filter((n) => !n.ended);
+const currentNews = (items) => items.length ? newsList(items) : "<p>掲載中のお知らせはありません。</p>";
+
 const newsList = (items) => `<ul class="list">${items.map((n) => `
-  <li><a href="#news/${n.id}"><span><span class="sub">${escapeHtml(n.date)}</span>${escapeHtml(n.title)}</span></a></li>`).join("")}</ul>`;
+  <li${n.ended ? ' class="ended"' : ""}><a href="#news/${n.id}"><span><span class="sub">${escapeHtml(n.date)}</span>${newsTitle(n)}</span></a></li>`).join("")}</ul>`;
 
 const searchForm = (word = "") => `
   <form class="search" role="search">
@@ -34,7 +41,7 @@ const pages = {
       `<a href="${searchHash("", name, "")}"><span aria-hidden="true">${mark}</span>${name}</a>`).join("")}</div>
     <div class="columns"><section>
     <div class="head"><h2>お知らせ</h2><a href="#news">もっと見る</a></div>
-    ${newsList(news.slice(0, 3))}
+    ${currentNews(activeNews().slice(0, 3))}
     </section><section>
     <div class="head"><h2>新着情報</h2><a href="#search">もっと見る</a></div>
     ${shopList(shops.slice(0, 3))}
@@ -68,7 +75,7 @@ const pages = {
       <dl>
         <dt>営業時間</dt><dd>${escapeHtml(s.hours)}</dd>
         <dt>定休日</dt><dd>${escapeHtml(s.holiday)}</dd>
-        <dt>住所</dt><dd>奈良県桜井市${s.area}（サンプル）</dd>
+        <dt>住所</dt><dd>奈良県桜井市（サンプル）</dd>
         <dt>電話番号</dt><dd>0744-00-0000（サンプル）</dd>
         <dt>サービス内容</dt><dd>${escapeHtml(s.service)}</dd>
       </dl>
@@ -78,8 +85,9 @@ const pages = {
   news: (id) => {
     const n = news.find((item) => item.id === Number(id));
     return n
-      ? `<button type="button" class="back">← 戻る</button><p class="sub">${escapeHtml(n.date)}</p><h1>${escapeHtml(n.title)}</h1><p class="body">${escapeHtml(n.body)}</p>`
-      : `<h1>お知らせ</h1>${newsList(news)}`;
+      ? `<button type="button" class="back">← 戻る</button><p class="sub">${escapeHtml(n.date)}</p><h1>${newsTitle(n)}</h1><p class="body">${escapeHtml(n.body)}</p>`
+      : `<h1>お知らせ</h1>${currentNews(activeNews())}
+        ${news.some((x) => x.ended) ? `<h2 class="past">掲載終了のお知らせ</h2>${newsList(news.filter((x) => x.ended))}` : ""}`;
   },
 
   favorites: () => {
@@ -148,8 +156,8 @@ dialog.addEventListener("close", () => { pendingFavorite = null; });
 
 // 別のタブの管理画面で変更した内容を反映する
 window.addEventListener("storage", () => {
-  shops = load("proto-shops", defaultShops);
-  news = load("proto-news", defaultNews);
+  shops = load("proto-shops-v2", defaultShops);
+  news = load("proto-news-v2", defaultNews);
   render();
 });
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });

@@ -1,6 +1,6 @@
 // 管理画面の試作版。ログインは体験用で、実際の認証は行わない
-let shops = load("proto-shops", defaultShops);
-let news = load("proto-news", defaultNews);
+let shops = load("proto-shops-v2", defaultShops);
+let news = load("proto-news-v2", defaultNews);
 let signedIn = false;
 try { signedIn = sessionStorage.getItem("proto-admin") === "1"; } catch {}
 
@@ -18,8 +18,9 @@ const select = (label, name, values, selected) =>
   `<label>${label}<select name="${name}">${values.map((v) =>
     `<option${v === selected ? " selected" : ""}>${v}</option>`).join("")}</select></label>`;
 const rows = (items, type, title, sub) => `<ul class="rows">${items.map((item) => `
-  <li><span><strong>${escapeHtml(title(item))}</strong><small>${escapeHtml(sub(item))}</small></span>
+  <li><span><strong>${item.ended ? `<s>${escapeHtml(title(item))}</s>` : escapeHtml(title(item))}</strong><small>${escapeHtml(sub(item))}</small></span>
   <a class="button" href="#${type}/${item.id}">編集</a>
+  ${type === "news" ? `<button type="button" data-end="${item.id}">${item.ended ? "掲載に戻す" : "掲載終了にする"}</button>` : ""}
   <button type="button" class="danger" data-delete="${type}" data-id="${item.id}">削除</button></li>`).join("")}</ul>`;
 const formEnd = (type) => `<div class="actions"><button class="primary">保存する</button><a class="button" href="#${type}">キャンセル</a></div>`;
 
@@ -65,7 +66,7 @@ const pages = {
 
   news: (id) => {
     if (!id) return `<h1>お知らせの管理</h1><a class="button primary" href="#news/new">＋ 新しく登録</a>
-      ${rows(news, "news", (n) => n.title, (n) => n.date)}`;
+      ${rows(news, "news", (n) => n.title, (n) => `${n.date}　${n.ended ? "掲載終了" : "掲載中"}`)}`;
     const n = id === "new" ? {} : news.find((x) => x.id === Number(id));
     if (!n) return pages.news();
     return `<h1>${id === "new" ? "お知らせの登録" : "お知らせの編集"}</h1>
@@ -118,7 +119,7 @@ view.addEventListener("submit", (event) => {
   const old = list.find((x) => x.id === Number(form.dataset.id));
   if (old) Object.assign(old, values, stamp);
   else list.unshift({ id: Math.max(0, ...list.map((x) => x.id)) + 1, ...values, ...stamp, ...(type === "news" ? { date: today() } : {}) });
-  save("proto-" + type, list);
+  save(`proto-${type}-v2`, list);
   nextMessage = "保存しました。";
   go("#" + type);
 });
@@ -126,6 +127,14 @@ view.addEventListener("submit", (event) => {
 view.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (button.dataset.end) {
+    const item = news.find((x) => x.id === Number(button.dataset.end));
+    if (!item) return;
+    item.ended = !item.ended;
+    save("proto-news-v2", news);
+    nextMessage = item.ended ? "掲載終了にしました。" : "掲載中に戻しました。";
+    render();
+  }
   if (button.dataset.delete) {
     const type = button.dataset.delete;
     const id = Number(button.dataset.id);
@@ -134,15 +143,15 @@ view.addEventListener("click", (event) => {
     if (!item || !confirm(`「${item.name ?? item.title}」を削除します。よろしいですか？`)) return;
     const next = list.filter((x) => x.id !== id);
     if (type === "shops") shops = next; else news = next;
-    save("proto-" + type, next);
+    save(`proto-${type}-v2`, next);
     nextMessage = "削除しました。";
     render();
   }
   if (button.matches("[data-reset]") && confirm("登録・編集・削除した内容を取り消して、最初のサンプルに戻します。よろしいですか？")) {
     shops = structuredClone(defaultShops);
     news = structuredClone(defaultNews);
-    save("proto-shops", shops);
-    save("proto-news", news);
+    save("proto-shops-v2", shops);
+    save("proto-news-v2", news);
     nextMessage = "最初の状態に戻しました。";
     render();
   }

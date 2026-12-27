@@ -40,6 +40,10 @@ nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width:
 nav a { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 0; font-size: 13px; color: var(--sub); text-decoration: none; }
 nav a span { font-size: 20px; }
 nav a[aria-current="page"] { color: var(--main); font-weight: bold; }
+.past { margin: 32px 0 8px; color: var(--sub); font-size: 16px; }
+.ended a, .ended .sub { color: var(--sub); }
+.ended a { background: transparent; }
+.label { display: inline-block; padding: 0 6px; border: 1px solid var(--sub); border-radius: 4px; color: var(--sub); font-size: 12px; font-weight: normal; vertical-align: middle; }
 .body { white-space: pre-wrap; }
 dialog { width: min(360px, 90vw); border: 0; border-radius: 12px; padding: 20px; }
 dialog::backdrop { background: rgba(0,0,0,.45); }
