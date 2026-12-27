@@ -1,37 +1,6 @@
-// 試作版のデータはすべて架空のサンプル
-const categories = [
-  ["飲食店", "🍽️"], ["美容・理容", "✂️"], ["買い物", "🛍️"], ["公共施設", "🏛️"], ["その他", "📌"],
-];
-const areas = ["桜井", "三輪", "大福", "初瀬", "多武峰"];
-
-// 並び順は登録が新しい順
-const shops = [
-  [1, "サンプル食堂 みわ", "飲食店", "三輪", "11:00〜20:00", "水曜日", "定食、そうめん、持ち帰り弁当", "12月25日"],
-  [2, "サンプル美容室 はな", "美容・理容", "桜井", "9:00〜18:00", "月曜日", "カット、カラー、訪問美容の相談", "12月22日"],
-  [3, "サンプルベーカリー こむぎ", "買い物", "大福", "7:30〜17:00", "日曜日・月曜日", "パン、焼き菓子の販売", "12月20日"],
-  [4, "サンプル図書館", "公共施設", "桜井", "9:30〜17:00", "火曜日・年末年始", "本の貸出、学習スペース", "12月15日"],
-  [5, "サンプル公民館", "公共施設", "初瀬", "9:00〜21:00", "年末年始", "会議室の貸出、地域の講座", "12月10日"],
-  [6, "サンプルカフェ やまのべ", "飲食店", "初瀬", "10:00〜17:00", "木曜日", "コーヒー、軽食", "12月5日"],
-  [7, "サンプル商店 とうのみね", "買い物", "多武峰", "9:00〜17:00", "不定休", "日用品、おみやげ", "12月1日"],
-  [8, "サンプル理容店", "美容・理容", "三輪", "8:30〜19:00", "月曜日", "カット、顔そり", "11月28日"],
-  [9, "サンプル教室 まなび", "その他", "大福", "14:00〜20:00", "土曜日・日曜日", "習字、そろばん教室", "11月20日"],
-].map(([id, name, category, area, hours, holiday, service, updated]) =>
-  ({ id, name, category, area, hours, holiday, service, updated }));
-
-const news = [
-  [1, "12月26日", "【サンプル】年末年始の公共施設の休みについて", "年末年始は、お休みになる施設があります。お出かけの前に、各施設の定休日をご確認ください。"],
-  [2, "12月23日", "【サンプル】三輪で冬の朝市を開催します", "地域のお店が集まる朝市を開きます。日時と場所は、この画面に掲載する想定です。"],
-  [3, "12月18日", "【サンプル】サンプル食堂 みわの新メニュー", "冬限定の、温かいそうめんが始まりました。"],
-  [4, "12月8日", "【サンプル】公民館の講座の参加者を募集", "スマートフォンの使い方講座の参加者を募集する想定のお知らせです。"],
-].map(([id, date, title, body]) => ({ id, date, title, body }));
-
 // 試作版では、ログイン状態とお気に入りをこのブラウザにだけ保存する
-function load(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
-}
-function save(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-}
+let shops = load("proto-shops", defaultShops);
+let news = load("proto-news", defaultNews);
 let loggedIn = load("proto-login", false);
 let favorites = load("proto-favorites", []);
 let pendingFavorite = null;
@@ -40,15 +9,12 @@ const view = document.getElementById("view");
 const dialog = document.getElementById("loginDialog");
 const authButton = document.getElementById("authButton");
 
-const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const icon = (category) => categories.find(([name]) => name === category)[1];
-
 const shopList = (items) => `<ul class="list">${items.map((s) => `
   <li><a href="#shop/${s.id}"><span class="thumb" aria-hidden="true">${icon(s.category)}</span>
-  <span><strong>${s.name}</strong><span class="sub">${s.category}・${s.area}</span></span></a></li>`).join("")}</ul>`;
+  <span><strong>${escapeHtml(s.name)}</strong><span class="sub">${s.category}・${s.area}</span></span></a></li>`).join("")}</ul>`;
 
 const newsList = (items) => `<ul class="list">${items.map((n) => `
-  <li><a href="#news/${n.id}"><span><span class="sub">${n.date}</span>${n.title}</span></a></li>`).join("")}</ul>`;
+  <li><a href="#news/${n.id}"><span><span class="sub">${escapeHtml(n.date)}</span>${escapeHtml(n.title)}</span></a></li>`).join("")}</ul>`;
 
 const searchForm = (word = "") => `
   <form class="search" role="search">
@@ -96,15 +62,15 @@ const pages = {
     const on = loggedIn && favorites.includes(s.id);
     return `<button type="button" class="back">← 戻る</button>
       <div class="photo" role="img" aria-label="写真の代わりの絵">${icon(s.category)}</div>
-      <h1>${s.name}</h1>
+      <h1>${escapeHtml(s.name)}</h1>
       <p class="sub">${s.category}・${s.area}</p>
       <button type="button" class="fav" data-id="${s.id}" aria-pressed="${on}">${on ? "♥ お気に入り登録済み" : "♡ お気に入りに登録"}</button>
       <dl>
-        <dt>営業時間</dt><dd>${s.hours}</dd>
-        <dt>定休日</dt><dd>${s.holiday}</dd>
+        <dt>営業時間</dt><dd>${escapeHtml(s.hours)}</dd>
+        <dt>定休日</dt><dd>${escapeHtml(s.holiday)}</dd>
         <dt>住所</dt><dd>奈良県桜井市${s.area}（サンプル）</dd>
         <dt>電話番号</dt><dd>0744-00-0000（サンプル）</dd>
-        <dt>サービス内容</dt><dd>${s.service}</dd>
+        <dt>サービス内容</dt><dd>${escapeHtml(s.service)}</dd>
       </dl>
       <p class="sub">最終更新日：2026年${s.updated}</p>`;
   },
@@ -112,7 +78,7 @@ const pages = {
   news: (id) => {
     const n = news.find((item) => item.id === Number(id));
     return n
-      ? `<button type="button" class="back">← 戻る</button><p class="sub">${n.date}</p><h1>${n.title}</h1><p>${n.body}</p>`
+      ? `<button type="button" class="back">← 戻る</button><p class="sub">${escapeHtml(n.date)}</p><h1>${escapeHtml(n.title)}</h1><p class="body">${escapeHtml(n.body)}</p>`
       : `<h1>お知らせ</h1>${newsList(news)}`;
   },
 
@@ -180,5 +146,11 @@ document.getElementById("loginOk").addEventListener("click", () => {
 document.getElementById("loginCancel").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => { pendingFavorite = null; });
 
+// 別のタブの管理画面で変更した内容を反映する
+window.addEventListener("storage", () => {
+  shops = load("proto-shops", defaultShops);
+  news = load("proto-news", defaultNews);
+  render();
+});
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 render();

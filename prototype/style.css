@@ -39,6 +39,7 @@ nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width:
 nav a { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 0; font-size: 13px; color: var(--sub); text-decoration: none; }
 nav a span { font-size: 20px; }
 nav a[aria-current="page"] { color: var(--main); font-weight: bold; }
+.body { white-space: pre-wrap; }
 dialog { width: min(360px, 90vw); border: 0; border-radius: 12px; padding: 20px; }
 dialog::backdrop { background: rgba(0,0,0,.45); }
 dialog button { width: 100%; margin-top: 8px; }
