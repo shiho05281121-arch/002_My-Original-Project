@@ -7,7 +7,15 @@
 
 > 現在は要件定義の段階で、アプリはまだ開発していません。画面の確認用の試作版を公開しています（掲載内容は架空のサンプルです）。
 
-**試作版：** https://shiho05281121-arch.github.io/002_My-Original-Project/prototype/
+### 試作版
+
+| 画面 | URL |
+|---|---|
+| 一般向け | https://shiho05281121-arch.github.io/002_My-Original-Project/prototype/ |
+| 管理者向け | https://shiho05281121-arch.github.io/002_My-Original-Project/prototype/admin/ |
+| スマホ版の表示（パソコンで確認する用） | https://shiho05281121-arch.github.io/002_My-Original-Project/prototype/phone.html |
+
+ログインは体験用です。登録や編集をした内容は、そのブラウザにだけ保存されます。実際の情報は入力しないでください。
 
 ## 対象となる人
 桜井市に住んでいる人。年齢を問わず、誰でも簡単に使えることを目指します。
