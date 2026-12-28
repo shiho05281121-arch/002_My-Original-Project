@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>管理画面｜さくらいさんぽ（仮）</title>
+  <link rel="stylesheet" href="../../app/admin/admin.css">
+  <link rel="stylesheet" href="../demo.css">
+</head>
+<body>
+  <p class="notice">ポートフォリオ用のデモです。内容は架空のサンプルで、このブラウザにだけ保存します。実際の情報は入力しないでください。 ログインは、入力済みのまま「次へ」を押し、確認コードに <strong>123456</strong> を入力してください。 <button type="button" data-demo-reset>最初の状態に戻す</button></p>
+  <header>
+    <strong>管理画面<small>さくらいさんぽ（仮）</small><small>お店と施設が見つかる</small></strong>
+    <button type="button" id="logout" hidden>ログアウト</button>
+  </header>
+  <nav hidden>
+    <a href="#top">管理トップ</a>
+    <a href="#shops">お店・施設</a>
+    <a href="#news">お知らせ</a>
+  </nav>
+  <p id="message" role="status"></p>
+  <main id="view"><p>読み込んでいます…</p></main>
+  <script src="../demo.js"></script>
+  <script src="../../app/common.js"></script>
+  <script src="../../app/admin/admin.js"></script>
+</body>
+</html>

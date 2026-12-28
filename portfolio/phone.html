@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>スマホ版の表示</title>
+  <style>
+    body { margin: 0; padding: 12px; background: #e9e6de; text-align: center; font-family: system-ui, "Yu Gothic UI", Meiryo, sans-serif; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    a { display: inline-block; margin: 0 8px 12px; padding: 8px 16px; border: 1px solid #2f6b4f; border-radius: 8px; background: #fff; color: #2f6b4f; text-decoration: none; }
+    .phone { display: inline-block; padding: 12px; border-radius: 44px; background: #222; }
+    iframe { display: block; width: 390px; height: min(844px, calc(100vh - 150px)); min-height: 480px; border: 0; border-radius: 32px; background: #fff; }
+  </style>
+</head>
+<body>
+  <h1>スマホ版の表示</h1>
+  <a href="index.html" target="screen">一般向け</a>
+  <a href="admin/index.html" target="screen">管理者向け</a>
+  <br>
+  <div class="phone"><iframe name="screen" src="index.html" title="スマホ版"></iframe></div>
+</body>
+</html>
