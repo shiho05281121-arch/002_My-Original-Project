@@ -38,7 +38,7 @@ const select = (label, name, values, selected) =>
 const rows = (items, type, title, sub) => items.length ? `<ul class="rows">${items.map((item) => `
   <li><span><strong>${isEnded(item) ? `<s>${escapeHtml(title(item))}</s>` : escapeHtml(title(item))}</strong><small>${escapeHtml(sub(item))}</small></span>
   <a class="button" href="#${type}/${item.id}">編集</a>
-  ${type === "news" ? `<button type="button" data-end="${item.id}" data-ended="${isEnded(item)}" data-expired="${isExpired(item)}">${isEnded(item) ? "掲載に戻す" : "掲載終了にする"}</button>` : ""}
+  ${type === "news" && (isEnded(item) || !isScheduled(item)) ? `<button type="button" data-end="${item.id}" data-ended="${isEnded(item)}" data-expired="${isExpired(item)}">${isEnded(item) ? "掲載に戻す" : "掲載終了にする"}</button>` : ""}
   <button type="button" class="danger" data-delete="${type}" data-id="${item.id}" data-title="${escapeHtml(title(item))}">削除</button></li>`).join("")}</ul>`
   : "<p>まだ登録がありません。</p>";
 const checks = (legend, name, values, selected) =>
