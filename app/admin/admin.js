@@ -14,7 +14,7 @@ let factorId = null;       // 確認コードを入力する対象
 let draftPhotos = [];      // 編集中の写真 { path } または { blob, url }
 let renderCount = 0;
 let nextMessage = "";
-const noSearch = () => ({ word: "", categories: [], areas: [] });
+const noSearch = () => ({ word: "", keyword: "", categories: [], areas: [] });
 let search = noSearch();   // 検索画面の条件。編集や削除の後も残す
 
 function notify(text, isError = false) {
@@ -44,6 +44,8 @@ const rows = (items, type, title, sub) => items.length ? `<ul class="rows">${ite
 const checks = (legend, name, values, selected) =>
   `<fieldset class="checks"><legend>${legend}（複数選べます）</legend>${values.map((v) =>
     `<label><input type="checkbox" name="${name}" value="${v}"${selected.includes(v) ? " checked" : ""}>${v}</label>`).join("")}</fieldset>`;
+// 全角と半角、大文字と小文字の違いを区別せずに比べる
+const normalize = (text) => String(text).normalize("NFKC").toLowerCase();
 const shopRows = (items) => rows(items, "shops", (s) => s.name, (s) => `${s.category}・${s.area}　更新日：${formatDate(s.updated_at)}`);
 const formEnd = (type) => `<div class="actions"><button class="primary">保存する</button><a class="button" href="#${type}">キャンセル</a></div>`;
 const fileButton = (label, attribute) =>
@@ -85,14 +87,21 @@ const pages = {
       </form>`;
   },
 
+  // キーワードは空白で区切ると、すべての語を含むものに絞る。
   // 同じ項目で複数選んだものは「どれか」、項目どうしは「すべて」に当てはまるものを表示する
   search: async () => {
-    const { word, categories: genres, areas: places } = search;
-    const found = (await list("shops")).filter((s) => s.name.includes(word)
+    const { word, keyword, categories: genres, areas: places } = search;
+    const words = normalize(keyword).split(/\s+/).filter(Boolean);
+    const matches = (s) => {
+      const texts = [s.name, s.category, s.area, s.hours, s.holiday, s.address, s.phone, s.service].map(normalize);
+      return words.every((w) => texts.some((text) => text.includes(w)));
+    };
+    const found = (await list("shops")).filter((s) => normalize(s.name).includes(normalize(word)) && matches(s)
       && (!genres.length || genres.includes(s.category)) && (!places.length || places.includes(s.area)));
     return `<h1>お店・施設の検索</h1>
       <form class="card" data-form="search">
         <label>お店・施設の名前<input type="search" name="word" value="${escapeHtml(word)}" maxlength="100"></label>
+        <label>キーワード（サービス内容、住所、定休日なども対象）<input type="search" name="keyword" value="${escapeHtml(keyword)}" maxlength="100" placeholder="例：パン　水曜"></label>
         ${checks("ジャンル", "category", categories.map(([n]) => n), genres)}
         ${checks("地域", "area", areas, places)}
         <div class="actions"><button class="primary">検索</button><button type="button" data-clear>条件を消す</button></div>
@@ -294,7 +303,7 @@ view.addEventListener("submit", async (event) => {
   const type = form.dataset.form;
   if (type === "search") {
     const data = new FormData(form);
-    search = { word: data.get("word").trim(), categories: data.getAll("category"), areas: data.getAll("area") };
+    search = { word: data.get("word").trim(), keyword: data.get("keyword").trim(), categories: data.getAll("category"), areas: data.getAll("area") };
     return render();
   }
   const values = Object.fromEntries([...new FormData(form)]
