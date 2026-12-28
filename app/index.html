@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 公開の準備ができたら、次の1行を削除する -->
+  <meta name="robots" content="noindex">
+  <meta name="description" content="桜井市のお店や施設の情報をまとめて確認できます。">
+  <title>さくらいさんぽ（仮）｜お店と施設が見つかる</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <a class="logo" href="#home">さくらいさんぽ<small>（仮）</small><span class="tagline">お店と施設が見つかる</span></a>
+    </header>
+    <main id="view"><p>読み込んでいます…</p></main>
+    <footer><a href="privacy.html">プライバシーポリシー</a></footer>
+    <nav>
+      <a href="#home" data-tab="home"><span aria-hidden="true">🏠</span>ホーム</a>
+      <a href="#search" data-tab="search"><span aria-hidden="true">🔍</span>検索</a>
+    </nav>
+  </div>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="public.js"></script>
+</body>
+</html>
