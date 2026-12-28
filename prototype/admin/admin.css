@@ -28,3 +28,8 @@ input[readonly] { background: #eceef2; }
 .rows li > span { flex: 1; min-width: 200px; }
 .rows small { display: block; color: #666; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; }
+.photo-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.photo-list img { display: block; width: 100%; height: 140px; object-fit: contain; background: #eceef2; margin-bottom: 8px; }
+.photo-list label { margin: 0 8px 0 0; }
+.qr { padding: 40px 16px; border: 2px dashed #aab; text-align: center; color: #666; }

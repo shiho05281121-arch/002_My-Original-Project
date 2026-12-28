@@ -1,16 +1,12 @@
-// 試作版では、ログイン状態とお気に入りをこのブラウザにだけ保存する
-let shops = load("proto-shops-v2", defaultShops);
-let news = load("proto-news-v2", defaultNews);
-let loggedIn = load("proto-login", false);
-let favorites = load("proto-favorites", []);
-let pendingFavorite = null;
+let shops = load("proto-shops-v3", defaultShops);
+let news = load("proto-news-v3", defaultNews);
 
 const view = document.getElementById("view");
-const dialog = document.getElementById("loginDialog");
-const authButton = document.getElementById("authButton");
+
+const photo = (src, alt) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}">`;
 
 const shopList = (items) => `<ul class="list">${items.map((s) => `
-  <li><a href="#shop/${s.id}"><span class="thumb" aria-hidden="true">${icon(s.category)}</span>
+  <li><a href="#shop/${s.id}"><span class="thumb" aria-hidden="true">${s.photos.length ? photo(s.photos[0], "") : icon(s.category)}</span>
   <span><strong>${escapeHtml(s.name)}</strong><span class="sub">${s.category}・${s.area}</span></span></a></li>`).join("")}</ul>`;
 
 const newsTitle = (n) => n.ended
@@ -66,20 +62,20 @@ const pages = {
   shop: (id) => {
     const s = shops.find((item) => item.id === Number(id));
     if (!s) return pages.home();
-    const on = loggedIn && favorites.includes(s.id);
     return `<button type="button" class="back">← 戻る</button>
-      <div class="photo" role="img" aria-label="写真の代わりの絵">${icon(s.category)}</div>
+      ${s.photos.length
+        ? `<div class="photos">${s.photos.map((src, i) => photo(src, `${s.name}の写真${i + 1}`)).join("")}</div>`
+        : `<div class="photo">写真は準備中です</div>`}
       <h1>${escapeHtml(s.name)}</h1>
       <p class="sub">${s.category}・${s.area}</p>
-      <button type="button" class="fav" data-id="${s.id}" aria-pressed="${on}">${on ? "♥ お気に入り登録済み" : "♡ お気に入りに登録"}</button>
       <dl>
         <dt>営業時間</dt><dd>${escapeHtml(s.hours)}</dd>
         <dt>定休日</dt><dd>${escapeHtml(s.holiday)}</dd>
-        <dt>住所</dt><dd>奈良県桜井市（サンプル）</dd>
-        <dt>電話番号</dt><dd>0744-00-0000（サンプル）</dd>
+        <dt>住所</dt><dd>${escapeHtml(s.address)}</dd>
+        <dt>電話番号</dt><dd>${escapeHtml(s.phone)}</dd>
         <dt>サービス内容</dt><dd>${escapeHtml(s.service)}</dd>
       </dl>
-      <p class="sub">最終更新日：2026年${s.updated}</p>`;
+      <p class="sub">更新日：2026年${s.updated}</p>`;
   },
 
   news: (id) => {
@@ -90,12 +86,15 @@ const pages = {
         ${news.some((x) => x.ended) ? `<h2 class="past">掲載終了のお知らせ</h2>${newsList(news.filter((x) => x.ended))}` : ""}`;
   },
 
-  favorites: () => {
-    if (!loggedIn) return `<h1>お気に入り</h1><p>お気に入りを使うには、ログインが必要です。</p>
-      <button type="button" class="primary" data-login>ログイン・会員登録</button>`;
-    const items = shops.filter((s) => favorites.includes(s.id));
-    return `<h1>お気に入り</h1>${items.length ? shopList(items) : "<p>まだ登録がありません。お店の画面で「お気に入りに登録」を押してください。</p>"}`;
-  },
+  privacy: () => `<button type="button" class="back">← 戻る</button>
+    <h1>プライバシーポリシー</h1>
+    <p class="sub">試作版の掲載イメージ（要約）です。正式な文章は、専門家の確認後に掲載します。</p>
+    <ul>
+      <li>閲覧する方に、会員登録や氏名・メールアドレスの入力は求めません。</li>
+      <li>接続の記録（IPアドレス、ブラウザの種類、日時など）は、利用するサービス側に自動で残ります。</li>
+      <li>利用するサービス（Supabase、Cloudflare）により、情報が国外で処理される場合があります。</li>
+      <li>Cloudflare の接続記録は、保存場所と保存期間が確認できていません。</li>
+    </ul>`,
 };
 
 function render() {
@@ -103,16 +102,10 @@ function render() {
   const [name, id] = path.split("/");
   const page = Object.hasOwn(pages, name) ? name : "home";
   view.innerHTML = pages[page](id, new URLSearchParams(query));
-  authButton.textContent = loggedIn ? "ログアウト" : "ログイン";
   document.querySelectorAll("nav a").forEach((a) => {
     if (a.dataset.tab === page) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-}
-
-function toggleFavorite(id) {
-  favorites = favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id];
-  save("proto-favorites", favorites);
 }
 
 view.addEventListener("submit", (event) => {
@@ -126,38 +119,13 @@ view.addEventListener("change", (event) => {
 });
 
 view.addEventListener("click", (event) => {
-  const button = event.target.closest("button");
-  if (!button) return;
-  if (button.matches(".back")) history.back();
-  if (button.matches("[data-login]")) dialog.showModal();
-  if (button.matches(".fav")) {
-    const id = Number(button.dataset.id);
-    if (loggedIn) { toggleFavorite(id); render(); }
-    else { pendingFavorite = id; dialog.showModal(); }
-  }
+  if (event.target.closest(".back")) history.back();
 });
-
-authButton.addEventListener("click", () => {
-  if (!loggedIn) return dialog.showModal();
-  loggedIn = false;
-  save("proto-login", false);
-  render();
-});
-
-document.getElementById("loginOk").addEventListener("click", () => {
-  loggedIn = true;
-  save("proto-login", true);
-  if (pendingFavorite !== null && !favorites.includes(pendingFavorite)) toggleFavorite(pendingFavorite);
-  dialog.close();
-  render();
-});
-document.getElementById("loginCancel").addEventListener("click", () => dialog.close());
-dialog.addEventListener("close", () => { pendingFavorite = null; });
 
 // 別のタブの管理画面で変更した内容を反映する
 window.addEventListener("storage", () => {
-  shops = load("proto-shops-v2", defaultShops);
-  news = load("proto-news-v2", defaultNews);
+  shops = load("proto-shops-v3", defaultShops);
+  news = load("proto-news-v3", defaultNews);
   render();
 });
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });

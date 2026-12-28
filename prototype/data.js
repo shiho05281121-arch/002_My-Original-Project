@@ -5,6 +5,17 @@ const categories = [
 ];
 const areas = ["桜井北", "桜井西", "桜井東", "桜井南", "山間部"];
 
+// 見本の写真は、実際の写真の代わりに描いた絵
+function sampleImage(label, mark, color) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="${color}"/><text x="400" y="320" font-size="180" text-anchor="middle">${mark}</text><text x="400" y="480" font-size="44" text-anchor="middle" fill="#333">${label}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+const samplePhotos = {
+  1: [sampleImage("外観（見本）", "🏠", "#e8dcc8"), sampleImage("料理（見本）", "🍜", "#f3e3d3")],
+  2: [sampleImage("店内（見本）", "💈", "#e3e8f1")],
+  3: [sampleImage("商品（見本）", "🥐", "#f6e7c9")],
+};
+
 // 並び順は登録が新しい順
 const defaultShops = [
   [1, "サンプル食堂 みわ", "飲食店", "桜井北", "11:00〜20:00", "水曜日", "定食、そうめん、持ち帰り弁当", "12月25日"],
@@ -17,7 +28,8 @@ const defaultShops = [
   [8, "サンプル理容店", "美容・理容", "桜井北", "8:30〜19:00", "月曜日", "カット、顔そり", "11月28日"],
   [9, "サンプル教室 まなび", "その他", "桜井南", "14:00〜20:00", "土曜日・日曜日", "習字、そろばん教室", "11月20日"],
 ].map(([id, name, category, area, hours, holiday, service, updated]) =>
-  ({ id, name, category, area, hours, holiday, service, updated }));
+  ({ id, name, category, area, hours, holiday, service, updated,
+    address: "奈良県桜井市（サンプル）", phone: "0744-00-0000", photos: samplePhotos[id] ?? [] }));
 
 const defaultNews = [
   [1, "12月26日", "【サンプル】年末年始の公共施設の休みについて", "年末年始は、お休みになる施設があります。お出かけの前に、各施設の定休日をご確認ください。"],
@@ -29,8 +41,9 @@ const defaultNews = [
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
+// 保存できなかったとき（容量の超過など）は false を返す
 function save(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
 }
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const icon = (category) => categories.find(([name]) => name === category)?.[1] ?? "📌";
