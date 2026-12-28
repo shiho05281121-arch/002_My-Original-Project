@@ -2,6 +2,7 @@ let shops = load("proto-shops-v3", defaultShops);
 let news = load("proto-news-v3", defaultNews);
 
 const view = document.getElementById("view");
+let moved = false; // アプリ内で画面を移動したか
 
 const photo = (src, alt) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}">`;
 
@@ -119,7 +120,11 @@ view.addEventListener("change", (event) => {
 });
 
 view.addEventListener("click", (event) => {
-  if (event.target.closest(".back")) history.back();
+  if (event.target.closest(".back")) {
+    // 直接開いた画面では、アプリの外に出ないようにホームへ移る
+    if (moved) history.back();
+    else location.hash = "#home";
+  }
 });
 
 // 別のタブの管理画面で変更した内容を反映する
@@ -128,5 +133,5 @@ window.addEventListener("storage", () => {
   news = load("proto-news-v3", defaultNews);
   render();
 });
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { moved = true; render(); window.scrollTo(0, 0); });
 render();

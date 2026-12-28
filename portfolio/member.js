@@ -32,16 +32,10 @@ pages.favorites = () => {
   return `<h1>お気に入り</h1>${items.length ? shopList(items) : "<p>まだ登録がありません。お店の画面で「お気に入りに登録」を押してください。</p>"}`;
 };
 
-// 読み込み中は描き直さない
-let ready = false;
-const draw = render;
-render = () => {
-  ready = true;
-  draw();
-};
+// このファイルより先に画面が描かれているので、読み込み直後にも描き直す
 const refresh = () => {
   authButton.textContent = loggedIn ? "ログアウト" : "ログイン";
-  if (ready) render();
+  render();
 };
 
 function setLoggedIn(value) {

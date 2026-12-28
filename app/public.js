@@ -4,6 +4,7 @@ const db = configured ? supabase.createClient(config.supabaseUrl, config.supabas
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null;
 let shops = [];
 let news = [];
+let moved = false; // アプリ内で画面を移動したか
 
 const photo = (src, alt) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy">`;
 
@@ -112,7 +113,11 @@ view.addEventListener("change", (event) => {
 });
 
 view.addEventListener("click", (event) => {
-  if (event.target.closest(".back")) history.back();
+  if (event.target.closest(".back")) {
+    // 直接開いた画面では、アプリの外に出ないようにホームへ移る
+    if (moved) history.back();
+    else location.hash = "#home";
+  }
   if (event.target.closest("[data-retry]")) start();
 });
 
@@ -136,6 +141,6 @@ async function start() {
   render();
 }
 
-function onMove() { render(); window.scrollTo(0, 0); }
+function onMove() { moved = true; render(); window.scrollTo(0, 0); }
 
 start();

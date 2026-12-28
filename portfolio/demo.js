@@ -60,7 +60,10 @@ function read(storage, key) {
 }
 const state = () => read(localStorage, KEY) ?? initial();
 function store(next) {
-  try { localStorage.setItem(KEY, JSON.stringify(next)); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify(next)); return true; } catch {
+    alert("デモの保存容量がいっぱいです。写真を減らすか、「最初の状態に戻す」を押してください。");
+    return false;
+  }
 }
 const session = () => read(sessionStorage, SESSION);
 const setSession = (value) => {
