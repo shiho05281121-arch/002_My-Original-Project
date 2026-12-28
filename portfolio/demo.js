@@ -162,7 +162,7 @@ new MutationObserver(() => {
 document.addEventListener("click", (event) => {
   if (!event.target.closest("[data-demo-reset]")) return;
   if (!confirm("登録・編集・削除した内容を取り消して、最初のサンプルに戻します。よろしいですか？")) return;
-  try { localStorage.removeItem(KEY); } catch {}
+  try { [KEY, "portfolio-login", "portfolio-favorites"].forEach((key) => localStorage.removeItem(key)); } catch {}
   location.reload();
 });
 })();
