@@ -159,6 +159,11 @@ new MutationObserver(() => {
   }
 }).observe(document.documentElement, { childList: true, subtree: true });
 
+// 下に固定した注意書きの高さを CSS に伝える
+const notice = document.querySelector(".notice");
+if (notice) new ResizeObserver(() =>
+  document.documentElement.style.setProperty("--notice-h", `${notice.offsetHeight}px`)).observe(notice);
+
 document.addEventListener("click", (event) => {
   if (!event.target.closest("[data-demo-reset]")) return;
   if (!confirm("登録・編集・削除した内容を取り消して、最初のサンプルに戻します。よろしいですか？")) return;
