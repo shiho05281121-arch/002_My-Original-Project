@@ -14,6 +14,8 @@ let factorId = null;       // 確認コードを入力する対象
 let draftPhotos = [];      // 編集中の写真 { path } または { blob, url }
 let renderCount = 0;
 let nextMessage = "";
+const noSearch = () => ({ word: "", categories: [], areas: [] });
+let search = noSearch();   // 検索画面の条件。編集や削除の後も残す
 
 function notify(text, isError = false) {
   message.textContent = text;
@@ -39,6 +41,10 @@ const rows = (items, type, title, sub) => items.length ? `<ul class="rows">${ite
   ${type === "news" ? `<button type="button" data-end="${item.id}" data-ended="${item.ended}">${item.ended ? "掲載に戻す" : "掲載終了にする"}</button>` : ""}
   <button type="button" class="danger" data-delete="${type}" data-id="${item.id}" data-title="${escapeHtml(title(item))}">削除</button></li>`).join("")}</ul>`
   : "<p>まだ登録がありません。</p>";
+const checks = (legend, name, values, selected) =>
+  `<fieldset class="checks"><legend>${legend}（複数選べます）</legend>${values.map((v) =>
+    `<label><input type="checkbox" name="${name}" value="${v}"${selected.includes(v) ? " checked" : ""}>${v}</label>`).join("")}</fieldset>`;
+const shopRows = (items) => rows(items, "shops", (s) => s.name, (s) => `${s.category}・${s.area}　更新日：${formatDate(s.updated_at)}`);
 const formEnd = (type) => `<div class="actions"><button class="primary">保存する</button><a class="button" href="#${type}">キャンセル</a></div>`;
 const fileButton = (label, attribute) =>
   `<label class="button file">${label}<input type="file" accept="image/jpeg,image/png" ${attribute}></label>`;
@@ -60,7 +66,7 @@ const pages = {
 
   shops: async (id) => {
     if (!id) return `<h1>お店・施設の管理</h1><a class="button primary" href="#shops/new">＋ 新しく登録</a>
-      ${rows(await list("shops"), "shops", (s) => s.name, (s) => `${s.category}・${s.area}　更新日：${formatDate(s.updated_at)}`)}`;
+      ${shopRows(await list("shops"))}`;
     const s = id === "new" ? { photos: [] } : await one("shops", id);
     if (!s) return "<p>この情報は削除されています。</p><a class=\"button\" href=\"#shops\">一覧へ</a>";
     draftPhotos = s.photos.map((path) => ({ path }));
@@ -77,6 +83,22 @@ const pages = {
         <div id="photos">${photoEditor()}</div>
         ${formEnd("shops")}
       </form>`;
+  },
+
+  // 同じ項目で複数選んだものは「どれか」、項目どうしは「すべて」に当てはまるものを表示する
+  search: async () => {
+    const { word, categories: genres, areas: places } = search;
+    const found = (await list("shops")).filter((s) => s.name.includes(word)
+      && (!genres.length || genres.includes(s.category)) && (!places.length || places.includes(s.area)));
+    return `<h1>お店・施設の検索</h1>
+      <form class="card" data-form="search">
+        <label>お店・施設の名前<input type="search" name="word" value="${escapeHtml(word)}" maxlength="100"></label>
+        ${checks("ジャンル", "category", categories.map(([n]) => n), genres)}
+        ${checks("地域", "area", areas, places)}
+        <div class="actions"><button class="primary">検索</button><button type="button" data-clear>条件を消す</button></div>
+      </form>
+      <p>${found.length}件</p>
+      ${found.length ? shopRows(found) : "<p>当てはまるお店・施設はありません。</p>"}`;
   },
 
   news: async (id) => {
@@ -217,6 +239,7 @@ async function signOut() {
   enrollment = null;
   draftPhotos = [];
   signedIn = false;
+  search = noSearch();
   await db.auth.signOut({ scope: "local" });
 }
 
@@ -269,6 +292,11 @@ view.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.target;
   const type = form.dataset.form;
+  if (type === "search") {
+    const data = new FormData(form);
+    search = { word: data.get("word").trim(), categories: data.getAll("category"), areas: data.getAll("area") };
+    return render();
+  }
   const values = Object.fromEntries([...new FormData(form)]
     .filter(([, v]) => typeof v === "string").map(([k, v]) => [k, k === "password" ? v : v.trim()]));
   if (Object.values(values).some((v) => !v)) return notify("空白だけの項目があります。入力してください。", true);
@@ -306,6 +334,7 @@ view.addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.matches("[data-retry]")) return render();
+  if (button.matches("[data-clear]")) { search = noSearch(); return render(); }
   if (button.matches("[data-cancel]")) { await signOut(); return render(); }
   if (button.dataset.remove) {
     draftPhotos.splice(Number(button.dataset.remove), 1);

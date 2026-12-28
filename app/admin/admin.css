@@ -37,3 +37,7 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; 
 button:disabled { opacity: .5; cursor: default; }
 .file input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 .file:focus-within { outline: 2px solid var(--main); }
+/* 検索の条件（複数選択） */
+.checks { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.checks label { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.checks input { width: 20px; height: 20px; min-height: 0; margin: 0; }
