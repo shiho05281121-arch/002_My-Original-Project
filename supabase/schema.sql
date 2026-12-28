@@ -68,7 +68,13 @@ create table if not exists public.news (
   created_at timestamptz not null default now()
 );
 
--- 閲覧は誰でも、追加・修正・削除は管理者だけ
+-- 掲載期間（日本時間の日付）。空欄は「すぐに掲載」「終了しない」
+alter table public.news add column if not exists start_on date;
+alter table public.news add column if not exists end_on date;
+alter table public.news drop constraint if exists news_period;
+alter table public.news add constraint news_period check (end_on > start_on);
+
+-- 閲覧は誰でも（掲載開始日の前のお知らせは管理者だけ）、追加・修正・削除は管理者だけ
 alter table public.shops enable row level security;
 alter table public.news enable row level security;
 revoke all on public.shops, public.news from anon, authenticated;
@@ -85,7 +91,10 @@ drop policy if exists "admin delete shops" on public.shops;
 create policy "admin delete shops" on public.shops for delete to authenticated using ((select public.is_admin()));
 
 drop policy if exists "read news" on public.news;
-create policy "read news" on public.news for select to anon, authenticated using (true);
+create policy "read news" on public.news for select to anon, authenticated
+  using (start_on is null or start_on <= (now() at time zone 'Asia/Tokyo')::date);
+drop policy if exists "admin read news" on public.news;
+create policy "admin read news" on public.news for select to authenticated using ((select public.is_admin()));
 drop policy if exists "admin insert news" on public.news;
 create policy "admin insert news" on public.news for insert to authenticated with check ((select public.is_admin()));
 drop policy if exists "admin update news" on public.news;

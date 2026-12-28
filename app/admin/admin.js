@@ -36,9 +36,9 @@ const select = (label, name, values, selected) =>
   `<label>${label}<select name="${name}" required><option value="">選んでください</option>${values.map((v) =>
     `<option${v === selected ? " selected" : ""}>${v}</option>`).join("")}</select></label>`;
 const rows = (items, type, title, sub) => items.length ? `<ul class="rows">${items.map((item) => `
-  <li><span><strong>${item.ended ? `<s>${escapeHtml(title(item))}</s>` : escapeHtml(title(item))}</strong><small>${escapeHtml(sub(item))}</small></span>
+  <li><span><strong>${isEnded(item) ? `<s>${escapeHtml(title(item))}</s>` : escapeHtml(title(item))}</strong><small>${escapeHtml(sub(item))}</small></span>
   <a class="button" href="#${type}/${item.id}">編集</a>
-  ${type === "news" ? `<button type="button" data-end="${item.id}" data-ended="${item.ended}">${item.ended ? "掲載に戻す" : "掲載終了にする"}</button>` : ""}
+  ${type === "news" ? `<button type="button" data-end="${item.id}" data-ended="${isEnded(item)}" data-expired="${isExpired(item)}">${isEnded(item) ? "掲載に戻す" : "掲載終了にする"}</button>` : ""}
   <button type="button" class="danger" data-delete="${type}" data-id="${item.id}" data-title="${escapeHtml(title(item))}">削除</button></li>`).join("")}</ul>`
   : "<p>まだ登録がありません。</p>";
 const checks = (legend, name, values, selected) =>
@@ -47,6 +47,15 @@ const checks = (legend, name, values, selected) =>
 // 全角と半角、大文字と小文字の違いを区別せずに比べる
 const normalize = (text) => String(text).normalize("NFKC").toLowerCase();
 const shopRows = (items) => rows(items, "shops", (s) => s.name, (s) => `${s.category}・${s.area}　更新日：${formatDate(s.updated_at)}`);
+const dateField = (label, name, value) =>
+  `<label>${label}<input type="date" name="${name}" value="${escapeHtml(value ?? "")}" max="9999-12-31"></label>`;
+function newsStatus(n) {
+  if (isEnded(n)) return `掲載終了（掲載日：${formatDate(newsDate(n))}）`;
+  const until = n.end_on ? `　${formatDate(n.end_on)}に掲載終了` : "";
+  return isScheduled(n)
+    ? `掲載予定：${formatDate(n.start_on)}から${until}`
+    : `掲載中（掲載日：${formatDate(newsDate(n))}）${until}`;
+}
 const formEnd = (type) => `<div class="actions"><button class="primary">保存する</button><a class="button" href="#${type}">キャンセル</a></div>`;
 const fileButton = (label, attribute) =>
   `<label class="button file">${label}<input type="file" accept="image/jpeg,image/png" ${attribute}></label>`;
@@ -100,8 +109,8 @@ const pages = {
       && (!genres.length || genres.includes(s.category)) && (!places.length || places.includes(s.area)));
     return `<h1>お店・施設の検索</h1>
       <form class="card" data-form="search">
-        <label>お店・施設の名前<input type="search" name="word" value="${escapeHtml(word)}" maxlength="100"></label>
         <label>キーワード（サービス内容、住所、定休日なども対象）<input type="search" name="keyword" value="${escapeHtml(keyword)}" maxlength="100" placeholder="例：パン　水曜"></label>
+        <label>お店・施設の名前<input type="search" name="word" value="${escapeHtml(word)}" maxlength="100"></label>
         ${checks("ジャンル", "category", categories.map(([n]) => n), genres)}
         ${checks("地域", "area", areas, places)}
         <div class="actions"><button class="primary">検索</button><button type="button" data-clear>条件を消す</button></div>
@@ -112,13 +121,15 @@ const pages = {
 
   news: async (id) => {
     if (!id) return `<h1>お知らせの管理</h1><a class="button primary" href="#news/new">＋ 新しく登録</a>
-      ${rows(await list("news"), "news", (n) => n.title, (n) => `${formatDate(n.created_at)}　${n.ended ? "掲載終了" : "掲載中"}`)}`;
+      ${rows(await list("news"), "news", (n) => n.title, newsStatus)}`;
     const n = id === "new" ? {} : await one("news", id);
     if (!n) return "<p>このお知らせは削除されています。</p><a class=\"button\" href=\"#news\">一覧へ</a>";
     return `<h1>${id === "new" ? "お知らせの登録" : "お知らせの編集"}</h1>
       <form class="card" data-form="news" data-id="${n.id ?? ""}">
         ${field("タイトル", "title", n.title)}
         <label>本文<textarea name="body" rows="5" maxlength="1000" required>${escapeHtml(n.body ?? "")}</textarea></label>
+        ${dateField("掲載開始日（空欄は、保存するとすぐに掲載）", "start_on", n.start_on)}
+        ${dateField("掲載終了日（この日に掲載終了。空欄は終了しない）", "end_on", n.end_on)}
         ${formEnd("news")}
       </form>`;
   },
@@ -308,7 +319,14 @@ view.addEventListener("submit", async (event) => {
   }
   const values = Object.fromEntries([...new FormData(form)]
     .filter(([, v]) => typeof v === "string").map(([k, v]) => [k, k === "password" ? v : v.trim()]));
-  if (Object.values(values).some((v) => !v)) return notify("空白だけの項目があります。入力してください。", true);
+  const optional = ["start_on", "end_on"]; // お知らせの掲載期間は空欄でもよい
+  if (Object.entries(values).some(([k, v]) => !v && !optional.includes(k))) return notify("空白だけの項目があります。入力してください。", true);
+  if (type === "news") {
+    for (const key of optional) values[key] ||= null;
+    if (values.start_on && values.end_on && values.end_on <= values.start_on) {
+      return notify("掲載終了日は、掲載開始日より後の日付にしてください。", true);
+    }
+  }
   const button = form.querySelector("button.primary");
   button.disabled = true;
   notify("");
@@ -352,8 +370,10 @@ view.addEventListener("click", async (event) => {
   if (button.dataset.end) {
     button.disabled = true;
     const ended = button.dataset.ended !== "true";
+    // 掲載終了日を過ぎたものを戻すときは、終了日を消す
+    const changes = !ended && button.dataset.expired === "true" ? { ended, end_on: null } : { ended };
     try {
-      await call(db.from("news").update({ ended }).eq("id", Number(button.dataset.end)).select().single());
+      await call(db.from("news").update(changes).eq("id", Number(button.dataset.end)).select().single());
       nextMessage = ended ? "掲載終了にしました。" : "掲載中に戻しました。";
       await render();
     } catch {

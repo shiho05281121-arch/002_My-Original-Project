@@ -13,4 +13,11 @@ const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.char
 const icon = (category) => categories.find(([name]) => name === category)?.[1] ?? "📌";
 const formatDate = (value) => new Date(value).toLocaleDateString("ja-JP",
   { timeZone: "Asia/Tokyo", year: "numeric", month: "long", day: "numeric" });
+// お知らせの掲載期間。日付（YYYY-MM-DD）は日本時間で比べる
+const todayInJapan = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+const isScheduled = (n) => Boolean(n.start_on) && n.start_on > todayInJapan();
+// 掲載終了日になったら、その日から掲載終了
+const isExpired = (n) => Boolean(n.end_on) && n.end_on <= todayInJapan();
+const isEnded = (n) => Boolean(n.ended) || isExpired(n);
+const newsDate = (n) => n.start_on || n.created_at;
 const photoUrl = (client, path) => client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;

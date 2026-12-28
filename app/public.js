@@ -12,15 +12,18 @@ const shopList = (items) => `<ul class="list">${items.map((s) => `
   <li><a href="#shop/${s.id}"><span class="thumb" aria-hidden="true">${s.photos.length ? photo(photoUrl(db, s.photos[0]), "") : icon(s.category)}</span>
   <span><strong>${escapeHtml(s.name)}</strong><span class="sub">${s.category}・${s.area}</span></span></a></li>`).join("")}</ul>`;
 
-const newsTitle = (n) => n.ended
+const newsTitle = (n) => isEnded(n)
   ? `<span class="label">掲載終了</span> <s>${escapeHtml(n.title)}</s>`
   : escapeHtml(n.title);
 
-const activeNews = () => news.filter((n) => !n.ended);
+// 掲載開始日の前のものは出さず、掲載日の新しい順に並べる
+const visibleNews = () => news.filter((n) => !isScheduled(n))
+  .sort((a, b) => Date.parse(newsDate(b)) - Date.parse(newsDate(a)));
+const activeNews = () => visibleNews().filter((n) => !isEnded(n));
 const currentNews = (items) => items.length ? newsList(items) : "<p>掲載中のお知らせはありません。</p>";
 
 const newsList = (items) => `<ul class="list">${items.map((n) => `
-  <li${n.ended ? ' class="ended"' : ""}><a href="#news/${n.id}"><span><span class="sub">${formatDate(n.created_at)}</span>${newsTitle(n)}</span></a></li>`).join("")}</ul>`;
+  <li${isEnded(n) ? ' class="ended"' : ""}><a href="#news/${n.id}"><span><span class="sub">${formatDate(newsDate(n))}</span>${newsTitle(n)}</span></a></li>`).join("")}</ul>`;
 
 const searchForm = (word = "") => `
   <form class="search" role="search">
@@ -82,11 +85,12 @@ const pages = {
   },
 
   news: (id) => {
-    const n = news.find((item) => item.id === Number(id));
+    const all = visibleNews();
+    const n = all.find((item) => item.id === Number(id));
     return n
-      ? `<button type="button" class="back">← 戻る</button><p class="sub">${formatDate(n.created_at)}</p><h1>${newsTitle(n)}</h1><p class="body">${escapeHtml(n.body)}</p>`
+      ? `<button type="button" class="back">← 戻る</button><p class="sub">${formatDate(newsDate(n))}</p><h1>${newsTitle(n)}</h1><p class="body">${escapeHtml(n.body)}</p>`
       : `<h1>お知らせ</h1>${currentNews(activeNews())}
-        ${news.some((x) => x.ended) ? `<h2 class="past">掲載終了のお知らせ</h2>${newsList(news.filter((x) => x.ended))}` : ""}`;
+        ${all.some(isEnded) ? `<h2 class="past">掲載終了のお知らせ</h2>${newsList(all.filter(isEnded))}` : ""}`;
   },
 
 };
