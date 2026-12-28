@@ -11,10 +11,15 @@ dialog button { width: 100%; margin-top: 8px; }
 body:has(> .notice) { padding-bottom: var(--notice-h, 80px); }
 body:has(> .notice) .notice { max-width: 800px; }
 @media (max-width: 799px) {
-  nav:not(body > nav) { bottom: var(--notice-h, 80px); }
+  .app nav { bottom: var(--notice-h, 80px); }
   .app { padding-bottom: calc(84px + var(--notice-h, 80px)); }
 }
 @media (min-width: 800px) {
   .app .notice { max-width: 1040px; }
   .app { padding-bottom: calc(32px + var(--notice-h, 40px)); }
 }
+/* 一般向けの上の帯。薄い色なので文字は濃くする */
+.app header { background: #ffc0cb; color: #222; }
+.app header .logo { color: #222; }
+/* 管理画面の上の帯とメニューは固定する */
+.admin-top { position: sticky; top: 0; z-index: 2; }
